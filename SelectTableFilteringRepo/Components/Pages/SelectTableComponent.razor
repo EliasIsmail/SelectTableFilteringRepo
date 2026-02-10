@@ -1,0 +1,135 @@
+﻿@using BootstrapBlazor.Components
+@using SelectTableFilteringRepo.Models
+@using SelectTableFilteringRepo.Models.Tabs
+
+<h5>@($"Select Table Component for Type {ObjectType.Name}")</h5>
+<p> Apply a filter to any column - the result should be that all columns, will be shown (UI) as having their filter applied </p>
+
+<SelectTable @ref="_selectTable"
+                CustomClass="select-table"
+                IsMultipleSelect="true"
+                TItem="Foo"
+                PlaceHolder="@_selectTablePlaceHolderText"
+                @bind-SelectedItems="@_selectTableSelectedItems"
+                OnQueryAsync="@OnQueryAsync"
+                IsPagination="true"
+                GetTextCallback="SelectTableGetTextCallback"
+                PageItemsSource="@_selectTablePageItemsSource">
+
+    <TableColumns>
+        @foreach (var col in _selectTableColumns.Where(c => c.ShowInSelectTable))
+        {
+            <TableColumn TItem="Foo"
+                            TType="string"
+                            Sortable="@col.Sortable"
+                            Filterable="@col.Filterable"
+                            @bind-Field="@context.Name"
+                            ShowHeaderTooltip="@col.ShowHeaderTooltip"
+                            HeaderTextTooltip="@col.HeaderTextTooltip"
+                            Text="@col.Header">
+ 
+                <FilterTemplate>
+                    @col.RenderFilter(_selectTableColumnContext)
+                </FilterTemplate>
+
+                <Template Context="table">
+                    @col.RenderCell(table.Row, _selectTableColumnContext)
+                </Template>
+
+            </TableColumn>
+        }
+    </TableColumns>
+</SelectTable>
+
+@code {
+    [Parameter]
+    public Type ObjectType { get; set; }
+
+    [Parameter]
+    public IEnumerable<Foo> Items { get; set; }
+
+    private string _selectTablePlaceHolderText = "Select objects...";
+    private List<Foo> _selectTableSelectedItems = new();
+
+    private SelectTable<Foo>? _selectTable;
+    private FooColumnContext _selectTableColumnContext = default!;
+    private IReadOnlyList<FooColumnDefinition<Foo>> _selectTableColumns = [];
+    private readonly Dictionary<string, List<SelectedItem>> _filterCache = new();
+    private int _dataVersion = 0;
+
+    private static IEnumerable<int> _selectTablePageItemsSource => new int[] { 10, 20, 50, 100, 200, 1000 };
+
+    protected async override Task OnInitializedAsync()
+    {
+        _selectTableColumnContext = new FooColumnContext(
+            ObjectType: ObjectType,
+            FilterRows: () => Items,
+            DataVersion: _dataVersion,
+            MakeLimitedGetter: MakeLimitedGetter
+        );
+
+        _selectTableColumns = FooColumnRegistry.GetColumns(_selectTableColumnContext);
+    }
+
+    private string SelectTableGetTextCallback(Foo foo)
+    {
+        return $"{foo.Name} ({foo.Value})";
+    }
+
+    private Task<QueryData<Foo>> OnQueryAsync(QueryPageOptions options)
+    {
+        return Task.FromResult(new QueryData<Foo>()
+        {
+            Items = Items
+        });
+    }
+
+    private Func<string?, int, Task<List<SelectedItem>>> MakeLimitedGetter<T>(
+    string columnCacheKey,
+    Func<Foo, T> valueSelector,
+    Func<Foo, string> labelSelector,
+    Func<IEnumerable<Foo>> rowProvider
+        ) =>
+        async (search, take) =>
+        {
+            string cacheKey = $"{columnCacheKey}";
+            var versionedKey = $"{cacheKey}|v{_dataVersion}|{(search ?? "").Trim().ToLowerInvariant()}";
+
+            if (!_filterCache.TryGetValue(versionedKey, out var list))
+            {
+                var cmp = typeof(T) == typeof(string)
+                    ? (IEqualityComparer<T>)StringComparer.OrdinalIgnoreCase
+                    : EqualityComparer<T>.Default;
+
+                var seen = new Dictionary<T, string?>(cmp);
+
+                foreach (var r in rowProvider())
+                {
+                    var v = valueSelector(r);
+                    if (v is null) continue;
+
+                    if (!seen.ContainsKey(v))
+                        seen[v] = labelSelector(r);
+                }
+
+                IEnumerable<SelectedItem> all = seen.Select(kvp =>
+                    new SelectedItem(
+                        kvp.Key?.ToString() ?? "",
+                        string.IsNullOrWhiteSpace(kvp.Value) ? "None" : kvp.Value
+                    ));
+
+                if (!string.IsNullOrWhiteSpace(search))
+                    all = all.Where(i =>
+                        i.Text?.Contains(search, StringComparison.OrdinalIgnoreCase) == true);
+
+                list = all.OrderBy(i => i.Text, StringComparer.OrdinalIgnoreCase)
+                          .Take(take)
+                          .ToList();
+
+                _filterCache[versionedKey] = list;
+            }
+
+            return list;
+        };
+
+}

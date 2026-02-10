@@ -1,0 +1,34 @@
+﻿@page "/"
+@using SelectTableFilteringRepo.Models
+@using BootstrapBlazor.Components
+<h3>Demo</h3>
+<Tab>
+    <TabItem Text="SubFoo1">
+        <SelectTableComponent ObjectType="typeof(SubFoo1)" Items="_subFoo1Items"/>
+    </TabItem>
+
+    <TabItem Text="SubFoo2">
+        <SelectTableComponent ObjectType="typeof(SubFoo2)" Items="_subFoo2Items"/>
+    </TabItem>
+</Tab>
+
+@code {
+
+    private IEnumerable<Foo> _subFoo1Items = new List<Foo>()
+    {
+        new SubFoo1() { Name = "Foo1", Value = "1", SubProperty1 = "SubValue1" },
+        new SubFoo1() { Name = "Foo2", Value = "2", SubProperty1 = "SubValue2" },
+        new SubFoo1() { Name = "Foo3", Value = "3", SubProperty1 = "SubValue3" },
+        new SubFoo1() { Name = "Foo4", Value = "4", SubProperty1 = "SubValue4" },
+        new SubFoo1() { Name = "Foo5", Value = "5", SubProperty1 = "SubValue5" },
+    };
+
+    private IEnumerable<Foo> _subFoo2Items = new List<Foo>()
+    {
+        new SubFoo2() { Name = "Foo1", Value = "1", SubProperty2 = "SubValue1" },
+        new SubFoo2() { Name = "Foo2", Value = "2", SubProperty2 = "SubValue2" },
+        new SubFoo2() { Name = "Foo3", Value = "3", SubProperty2 = "SubValue3" },
+        new SubFoo2() { Name = "Foo4", Value = "4", SubProperty2 = "SubValue4" },
+        new SubFoo2() { Name = "Foo5", Value = "5", SubProperty2 = "SubValue5" },
+    };
+}

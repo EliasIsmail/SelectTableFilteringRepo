@@ -1,0 +1,80 @@
+﻿@namespace BootstrapBlazor.Components
+@inherits FilterBase
+
+@if (!IsHeaderRow)
+{
+    <div class="bb-multi-filter" id="@Id">
+        @if (ShowSearch)
+        {
+            <BootstrapInput UseInputEvent="true"
+                            class="bb-multi-filter-search"
+                            Value="@_searchText"
+                            IsAutoFocus="false"
+                            IsClearable="true"
+                            OnClear="((s) => OnClearSearchAsync())"
+                            ClearIcon="fa fa-clear mb-1"
+                            PlaceHolder="@SearchPlaceHolderText"
+                            IsSelectAllTextOnFocus="true"
+                            OnValueChanged="OnSearchValueChanged"
+                            ShowLabel="false" SkipValidate="true" />
+
+            <div class="bb-multi-filter-hint">
+                @{
+                    var shown = _items?.Count ?? 0;
+                    if (shown == 0)
+                    {
+                        <span>No options.</span>
+                    }
+                    else if (shown >= MaxItems)
+                    {
+                        <span>Showing first @MaxItems. Narrow your search to see more.</span>
+                    }
+                    else
+                    {
+                        <span>Showing @shown options.</span>
+                    }
+                }
+            </div>
+
+        }
+
+        <div class="bb-multi-filter-count">
+            @(_staged.Count) of @((_items?.Count ?? 0)) selected
+        </div>
+
+        <div class="bb-multi-filter-list">
+            <div class="bb-multi-filter-header">
+                <Checkbox Value="GetAllState()"
+                          ShowAfterLabel="true" ShowLabel="false" SkipValidate="true"
+                          DisplayText="@SelectAllText"
+                          OnStateChanged="@OnStateChanged"
+                          State="_selectAllState" />
+            </div>
+            <div class="bb-multi-filter-body scroll">
+                @foreach (var item in (_items ?? new List<SelectedItem>()))
+                {
+                    <div class="bb-multi-filter-body-item">
+                        <Checkbox Value="IsStaged(item.Value)"
+                                  TValue="bool"
+                                  ValueChanged="@(v => SetStaged(item.Value, v))"
+                                  ShowAfterLabel="true"
+                                  ShowLabel="false"
+                                  SkipValidate="true">
+                            <ChildContent>
+                                <span>@item.Text</span>
+                            </ChildContent>
+                        </Checkbox>
+
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (_loading)
+        {
+            <div class="bb-multi-filter-loading">
+                @if (LoadingTemplate is not null) { @LoadingTemplate } else { <Spinner Color="Color.Primary" /> }
+            </div>
+        }
+    </div>
+}
